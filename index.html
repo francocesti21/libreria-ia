@@ -307,9 +307,9 @@ const PR=[
 {id:'preparar',cat:'Arranque',t:'Prepara tu computadora',
  what:'Instala de una vez todo lo que hace falta para usar MCPs y crear plugins: compilador, Git, CMake y Python. La IA revisa qué tienes y solo instala lo que falta.',
  gets:['Tu computadora lista para el resto de la librería','Una lista final de lo que quedó instalado'],
- needs:()=>['Conexión a internet','Tu contraseña de administrador',P.os==='mac'?'Unos 5 GB libres':'Unos 10 GB libres (Visual Studio es grande)'],
- access:()=>['Ejecutar comandos en tu terminal','Instalar programas'],
- free:'lim',freeNote:'Funciona, pero la IA no puede ejecutar nada por ti: te da cada comando y tú lo pegas.',
+ needs:()=>[P.os==='mac'?'Unos 5 GB libres en tu disco':'Unos 10 GB libres en tu disco (Visual Studio es grande)'],
+ access:()=>['Ejecutar comandos en tu terminal para instalar programas'],
+ free:'lim',freeNote:'La IA no puede ejecutar comandos por ti: te da cada uno y tú lo pegas en la terminal.',
  avail:()=>({s:'ok'}),
  txt:()=>`Soy productor musical y quiero preparar mi computadora para usar MCPs con mi DAW y crear plugins VST3. Mi sistema es ${OS()}.
 
@@ -321,7 +321,7 @@ ${P.os==='mac'?`1. Xcode Command Line Tools (xcode-select --install)
 5. Python 3`:`1. Visual Studio Community 2022 con la carga de trabajo "Desarrollo para el escritorio con C++"
 2. Git para Windows
 3. CMake (comprueba si ya vino con Visual Studio)
-4. Python 3, marcando "Add python.exe to PATH" en el instalador`}
+4. Python 3.12 (no una versión más nueva: el MCP de FL todavía no funciona con 3.13), marcando "Add python.exe to PATH" en el instalador`}
 
 ${runner()}
 
@@ -331,8 +331,8 @@ Antes de instalar cada cosa explícame en una frase qué es y para qué la voy a
  what:'Convierte tu ficha de productor en instrucciones fijas para tu IA. Así no tienes que explicarle cada vez tu DAW, tus valores ni qué decisiones son solo tuyas.',
  gets:['Un texto de instrucciones para pegar en tu Proyecto','Una IA que ya conoce tu forma de trabajar'],
  needs:()=>['Tu ficha de productor llena (sección Fichas)'],
- access:()=>['Ninguno: solo escribe texto'],
- free:'si',freeNote:P_free_proj(),
+ access:()=>['Ninguno'],
+ free:'si',freeNote:'Sin limitaciones. En el plan gratis de Claude puedes tener hasta 5 Proyectos.',
  avail:()=>({s:'ok'}),uses:'ficha',
  txt:()=>`Quiero que me ayudes a configurar a mi asistente de estudio. Esta es mi ficha:
 
@@ -352,7 +352,7 @@ Dame el texto final en un solo bloque listo para copiar y después dime en 3 pas
  gets:['Tu IA conectada a tu DAW','Una prueba final para confirmar que funciona'],
  needs:()=>['FL Studio 2025 o más nuevo','Haber hecho "Prepara tu computadora"',IAapp(),...(P.os==='win'?['loopMIDI instalado (está en tu checklist)','Python 3.12: las versiones más nuevas todavía no funcionan con el MCP']:[])],
  access:()=>['Ejecutar comandos para instalar el MCP','La carpeta de scripts de FL (Documentos › Image-Line › FL Studio › Settings › Hardware)','El archivo de configuración de tu IA'],
- free:'lim',freeNote:'Se puede instalar y usar, pero cada acción en el DAW gasta mensajes y en el plan gratis se acaban rápido.',
+ free:'lim',freeNote:'Cada acción en tu DAW gasta mensajes y en el plan gratis se acaban rápido.',
  avail:()=>{
   if(P.daw==='otro')return {s:'off',m:'Por ahora solo hay MCP de Franco para FL Studio y Ableton. Con otro DAW puedes usar los prompts que no necesitan MCP, como el Vocal Rider.'};
   if(P.daw==='ableton')return {s:'off',m:'Próximamente. El MCP de Ableton está en prueba y se publica pronto. Mientras tanto puedes usar los prompts que no necesitan MCP, como el Vocal Rider o Aprende a usar un plugin.'};
@@ -375,7 +375,7 @@ Al final dime que reinicie ${DAW()} y ${P.ia==='claude'?'Claude':'ChatGPT'}, y h
  what:'Una prueba segura de solo lectura para saber si la IA ve tu proyecto. Úsala cada vez que abras el DAW antes de pedir algo grande.',
  gets:['Confirmación de que la conexión funciona','Un resumen de tu proyecto abierto'],
  needs:()=>['El MCP instalado',DAW()+' abierto con un proyecto'],access:()=>['Leer tu proyecto (no cambia nada)'],
- free:'si',freeNote:'Sí, gasta muy pocos mensajes.',
+ free:'si',freeNote:'Sin limitaciones: gasta muy pocos mensajes.',
  avail:()=>mcpAvail(),
  txt:()=>`Comprueba la conexión con ${DAW()} usando el MCP. Solo lee, no cambies nada.
 
@@ -391,7 +391,7 @@ Si no responde, dime las 3 causas más probables en orden y cómo revisar cada u
  gets:['Cada stem en su propia pista del mixer','Grupos de batería, bajos, instrumentos, FX y voces con sus buses','Copias del tema completo silenciadas y apartadas'],
  needs:()=>['El MCP instalado y funcionando','La sesión con los stems ya importados','Tu ficha de productor'],
  access:()=>['Cambiar nombres, colores, ruteo y volúmenes de tu sesión'],
- free:'lim',freeNote:'Una sesión grande usa muchas acciones. En el plan gratis puede cortarse a la mitad: hazlo por grupos.',
+ free:'lim',freeNote:'Una sesión grande puede cortarse a la mitad porque se acaban los mensajes: organízala por grupos.',
  avail:()=>mcpAvail(),uses:'ficha',
  txt:()=>`Organiza mi sesión de ${DAW()} usando el MCP. Primero lee el proyecto y muéstrame tu plan en una lista. No cambies nada hasta que te diga que sí.
 
@@ -415,7 +415,7 @@ Al terminar dime qué hiciste, qué no pudiste hacer por límites del MCP y qué
  what:'Construye tu plantilla de mixer en una sola orden: pistas, grupos, buses, colores y ruteo. El MCP no trae ninguna plantilla de fábrica: la armas a tu medida.',
  gets:['Tu plantilla armada y ruteada','Una sesión vacía lista para guardar como plantilla'],
  needs:()=>['El MCP instalado','Un proyecto nuevo y vacío abierto'],access:()=>['Crear nombres, colores y ruteo en el mixer'],
- free:'lim',freeNote:'Funciona si la plantilla es chica. Para plantillas grandes conviene un plan de pago.',
+ free:'lim',freeNote:'Alcanza para plantillas chicas. Para plantillas grandes vas a necesitar un plan de pago.',
  avail:()=>mcpAvail(),uses:'ficha',
  txt:()=>`Quiero armar mi plantilla de sesión en ${DAW()} con el MCP, en un proyecto vacío.
 
@@ -427,7 +427,7 @@ Antes de crear nada, muéstrame la plantilla como un esquema de texto (pistas �
  what:'Empareja el volumen de una voz frase por frase, como el plugin Vocal Rider, e imprime el resultado en un archivo nuevo. Funciona con cualquier DAW porque trabaja sobre el WAV.',
  gets:['Un WAV nuevo con el riding aplicado','Una gráfica antes y después','Una revisión de clipping del original'],
  needs:()=>['El WAV de la voz exportado de tu DAW'],access:()=>['Ninguno: subes el archivo al chat'],
- free:'si',freeNote:'Sí. El plan gratis puede ejecutar código con archivos que subes.',
+ free:'si',freeNote:'Sin limitaciones.',
  avail:()=>P.ia==='chatgpt'?{s:'warn',m:'No probado en ChatGPT. Debería funcionar porque usa Python con tu archivo, pero Franco lo probó solo con Claude.'}:{s:'ok'},
  txt:()=>`Quiero que hagas el trabajo de un vocal rider sobre una voz que te adjunto, imprimiendo el resultado en un archivo NUEVO. Nunca modifiques ni sobrescribas el archivo original.
 
@@ -462,7 +462,7 @@ Tono: español neutro, directo, sin explicar de más.`},
  gets:['Vox Stage instalado y listo para usar','Tu DAW detectándolo'],
  needs:()=>['Haber hecho "Prepara tu computadora"','Un Mac (la versión de Windows llega pronto)'],
  access:()=>['Descargar y compilar el código','Copiar el plugin a la carpeta de plugins de tu sistema'],
- free:'lim',freeNote:'Se puede, pero la compilación tiene varios pasos y en el plan gratis los haces tú copiando comandos.',
+ free:'lim',freeNote:'La IA no puede ejecutar comandos por ti: tú pegas cada paso de la compilación en la terminal.',
  avail:()=>P.os==='win'?{s:'off',m:'La versión para Windows está en camino. Por ahora Vox Stage se instala solo en Mac.'}:(P.ia==='chatgpt'?{s:'warn',m:'No probado en ChatGPT. Los pasos son los mismos, pero Franco los probó solo con Claude.'}:{s:'ok'}),
  txt:()=>`Quiero instalar el plugin Vox Stage en mi ${OS()}. El código está en https://github.com/francocesti21/vox-fx-21
 
@@ -478,7 +478,7 @@ Si la compilación falla, lee el error, explícamelo en simple y corrígelo ante
  gets:['Un plugin VST3 propio funcionando en tu DAW','Su código guardado en tu computadora para mejorarlo después'],
  needs:()=>['Haber hecho "Prepara tu computadora"','Tu ficha de idea de plugin llena','Paciencia: la primera versión toma de 1 a 3 horas de ida y vuelta'],
  access:()=>['Crear carpetas y archivos en tu computadora','Ejecutar comandos para compilar','Instalar el plugin en tu carpeta de plugins'],
- free:'no',freeNote:'No. Crear un plugin necesita que la IA ejecute y corrija código muchas veces. En el plan gratis te quedas sin mensajes a mitad.',
+ free:'no',freeNote:'No funciona: crear un plugin necesita que la IA ejecute y corrija código muchas veces, y te quedas sin mensajes a mitad.',
  avail:()=>{if(P.plan==='free')return {s:'off',m:'Necesita un plan de pago. Con el plan gratis puedes usar la ficha para pensar tu idea y dejarla lista.'};
   if(P.ia==='chatgpt')return {s:'warn',m:'No probado en ChatGPT. Con Codex debería funcionar, pero Franco lo probó solo con Claude.'};
   return {s:'warn',m:'Beta: funciona, pero cada plugin es distinto. Ten paciencia con las primeras pruebas y pide cambios de a uno.'}},uses:'idea',
@@ -501,7 +501,7 @@ Reglas: código simple y ordenado, sin funciones que no pedí. Si algo no se pue
  what:'Encuentra por qué tu DAW no muestra un plugin que instalaste y lo arregla paso a paso.',
  gets:['El plugin visible en tu DAW','La causa explicada en simple'],
  needs:()=>['El nombre del plugin'],access:()=>['Revisar tus carpetas de plugins'],
- free:'si',freeNote:'Sí.',avail:()=>({s:'ok'}),
+ free:'si',freeNote:'Sin limitaciones.',avail:()=>({s:'ok'}),
  txt:()=>`Instalé un plugin y ${DAW()} no lo muestra. Mi sistema es ${OS()}. El plugin se llama: (escribe el nombre)
 
 Ayúdame a encontrar la causa en este orden:
@@ -516,7 +516,7 @@ ${runner()}`},
  what:'Revisa la conexión entre tu IA y tu DAW cuando la IA dice que no encuentra el MCP o que no hay respuesta.',
  gets:['La conexión funcionando otra vez','Qué falló, para que no vuelva a pasar'],
  needs:()=>[DAW()+' abierto'],access:()=>['Leer el archivo de configuración de tu IA','Revisar la instalación del MCP'],
- free:'si',freeNote:'Sí.',avail:()=>mcpAvail(),
+ free:'si',freeNote:'Sin limitaciones.',avail:()=>mcpAvail(),
  txt:()=>`Mi MCP de ${DAW()} no responde. Mi sistema es ${OS()} y uso ${P.ia==='claude'?'Claude':'ChatGPT'}.
 
 Revisa en este orden y detente apenas encuentres el problema:
@@ -533,7 +533,7 @@ No reinstales nada sin preguntarme.`},
  gets:['Un mapa del plugin: qué hace cada sección y cada control','Ejercicios cortos para practicar en tu DAW','Los errores más comunes y cómo detectarlos','Una hoja resumen para tener a mano'],
  needs:()=>['El manual del plugin en PDF o el link a la página del manual','El plugin instalado en tu DAW'],
  access:()=>['Ninguno: subes el PDF o pegas el link en el chat'],
- free:'si',freeNote:'Sí. Un manual muy largo gasta más mensajes: si te quedas sin mensajes, sube solo los capítulos que te interesan.',
+ free:'si',freeNote:'Un manual muy largo gasta muchos mensajes: si te quedas sin mensajes, sube solo los capítulos que necesitas.',
  avail:()=>P.ia==='chatgpt'?{s:'warn',m:'No probado en ChatGPT. Debería funcionar porque solo lee el manual, pero Franco lo probó solo con Claude.'}:{s:'ok'},
  txt:()=>`Quiero aprender a usar un plugin de forma correcta. Te paso su manual: (adjunta el PDF o pega aquí el link del manual)
 
@@ -677,7 +677,7 @@ function renderDetail(){
   <div><h3>Lo que vas a conseguir</h3><ul>${p.gets.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>
   <div><h3>Lo que necesitas antes</h3><ul>${p.needs().map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>
   <div><h3>Accesos que te va a pedir</h3><ul>${p.access().map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>
-  <div><h3>Plan gratis</h3><span class="plan"><span class="led ${f[0]}"></span>${esc(f[1])}</span><p style="font-size:13px;color:var(--tx3);margin:6px 0 0">${esc(p.freeNote)}</p></div>
+  <div><h3>Plan gratis</h3><span class="plan" style="align-items:flex-start"><span class="led ${f[0]}" style="margin-top:6px"></span><span>${esc(p.freeNote)}</span></span></div>
  </div>
  ${p.uses?`<p class="used">Este prompt usa tu ${p.uses==='ficha'?'ficha de productor':'ficha de idea de plugin'}. <a href="#fichas" data-go="fichas">${(p.uses==='ficha'?F.pico!==undefined:F.pNombre)?'Editarla':'Llénala primero'}</a></p>`:''}
  <div class="code"><div class="hd"><span class="mono">prompt · ${esc(LBL.ia[P.ia])} · ${esc(LBL.os[P.os])}</span><button class="btn" id="copy"><svg class="i" viewBox="0 0 24 24"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>Copiar</button></div><pre id="ptxt">${hl}</pre></div>
