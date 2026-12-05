@@ -1,0 +1,798 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Librería IA · BACKSTAGE</title>
+<meta name="description" content="Prompts, checklists, fichas, skills y glosario para integrar la IA en tu producción musical. Bonus de BACKSTAGE.">
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* VOICE: directo, de estudio, cercano — Franco hablándole a un amigo productor
+   IDEA: la página se comporta como la consola del estudio: tu perfil es una tira de canal con LEDs, cada prompt dice con qué está "patcheado"
+   PICTURE: la tira de perfil arriba (SO · IA · Plan · DAW) con LEDs que se encienden; el prompt adaptado es el contenido rico
+   COLOUR and TYPE: negro cálido de BACKSTAGE, un solo naranja (#ff5a2a) para lo que importa; Archivo para la interfaz, JetBrains Mono para prompts y datos
+   LAYOUT: barra lateral de secciones + contenido fluido; en móvil, pestañas arriba y todo apilado */
+:root{color-scheme:dark;--bg:#0c0b0a;--s1:#141211;--s2:#1b1917;--s3:#24211e;--line:rgba(243,238,232,.08);--line2:rgba(243,238,232,.14);--tx:#f3eee8;--tx2:#b3aaa2;--tx3:#7d756e;--ac:#ff5a2a;--ac2:#ff7a4f;--ok:#62c27d;--warn:#e2a33d;--off:#4a4440;--r:12px;--ease:cubic-bezier(.2,.7,.2,1)}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+a{color:var(--ac2)}
+.mono{font-family:"JetBrains Mono",ui-monospace,monospace}
+.btn{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 16px;border-radius:10px;border:1px solid var(--line2);background:var(--s2);cursor:pointer;transition:background-color .15s var(--ease),border-color .15s var(--ease)}
+.btn:hover{background:var(--s3)}
+.btn.pri{background:var(--ac);border-color:var(--ac);color:#140804;font-weight:600}
+.btn.pri:hover{background:var(--ac2)}
+:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+.led{width:8px;height:8px;border-radius:50%;background:var(--off);flex:none}
+.led.ok{background:var(--ok)}.led.warn{background:var(--warn)}.led.ac{background:var(--ac)}
+svg.i{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;flex:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:16px;padding:12px max(3vw,16px);background:rgba(12,11,10,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.logo{font-weight:600;letter-spacing:.02em;white-space:nowrap}
+.logo b{color:var(--ac);font-weight:600}
+.logo span{color:var(--tx3);font-weight:400;margin-left:8px}
+.strip{display:flex;gap:4px;margin-left:auto;flex-wrap:wrap;justify-content:flex-end}
+.ch{display:flex;align-items:center;gap:8px;height:32px;padding:0 12px;border-radius:8px;background:var(--s1);border:1px solid var(--line);font-size:13px;color:var(--tx2);cursor:pointer;transition:border-color .15s var(--ease)}
+.ch:hover{border-color:var(--line2)}
+.ch small{color:var(--tx3);font-size:11px}
+@media(max-width:720px){.logo span{display:none}.strip .ch small{display:none}}
+</style>
+<header class="top">
+  <div class="logo">BACK<b>STAGE</b><span>Librería IA</span></div>
+  <div class="strip" id="strip" aria-label="Tu perfil"></div>
+</header>
+
+<style>
+.shell{display:grid;grid-template-columns:240px minmax(0,1fr);max-width:1440px;margin:0 auto}
+.side{position:sticky;top:57px;align-self:start;height:calc(100vh - 57px);padding:24px 16px;border-right:1px solid var(--line);display:flex;flex-direction:column;gap:2px}
+.nav{display:flex;align-items:center;gap:10px;height:36px;padding:0 12px;border-radius:8px;color:var(--tx2);background:none;border:0;text-align:left;cursor:pointer;width:100%;transition:background-color .15s var(--ease),color .15s var(--ease)}
+.nav:hover{background:var(--s1);color:var(--tx)}
+.nav[aria-current=true]{background:var(--s2);color:var(--tx);box-shadow:inset 0 0 0 1px var(--line)}
+.nav .n{margin-left:auto;font-size:12px;color:var(--tx3)}
+.side .sep{height:1px;background:var(--line);margin:16px 0}
+.side .who{margin-top:auto;font-size:13px;color:var(--tx3);padding:0 12px}
+.side .who b{display:block;color:var(--tx2);font-weight:500}
+main{padding:32px max(3vw,16px) 96px}
+@media(max-width:860px){.shell{grid-template-columns:minmax(0,1fr)}.side{position:sticky;top:57px;z-index:4;height:auto;flex-direction:row;overflow-x:auto;padding:8px 16px;border-right:0;border-bottom:1px solid var(--line);background:var(--bg)}.nav{width:auto;flex:none}.nav .n,.side .sep,.side .who,.side .set{display:none}}
+</style>
+<div class="shell">
+<nav class="side" id="side">
+  <button class="nav" data-v="prompts"><svg class="i" viewBox="0 0 24 24"><path d="M4 17l6-6-6-6"/><path d="M12 19h8"/></svg>Prompts<span class="n mono" id="nP"></span></button>
+  <button class="nav" data-v="checklist"><svg class="i" viewBox="0 0 24 24"><path d="M9 11l3 3 8-8"/><path d="M20 12v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h9"/></svg>Checklist<span class="n mono" id="nC"></span></button>
+  <button class="nav" data-v="fichas"><svg class="i" viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></svg>Fichas<span class="n mono">2</span></button>
+  <button class="nav" data-v="skills"><svg class="i" viewBox="0 0 24 24"><path d="M12 2l2.4 5.6L20 8.3l-4.3 3.9 1.2 5.8L12 15l-4.9 3 1.2-5.8L4 8.3l5.6-.7z"/></svg>Skills<span class="n mono" id="nS"></span></button>
+  <button class="nav" data-v="glosario"><svg class="i" viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></svg>Glosario<span class="n mono" id="nG"></span></button>
+  <div class="sep"></div>
+  <button class="nav set" id="openSet"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Ajustes del perfil</button>
+  <div class="who" id="who"></div>
+</nav>
+
+<main id="main">
+
+<style>
+.view{display:none}.view.on{display:block;animation:rise .25s var(--ease)}
+@keyframes rise{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+h1{font-size:clamp(26px,3vw,34px);line-height:1.1;font-weight:500;margin:0 0 8px;text-wrap:balance;letter-spacing:-.01em}
+.lead{color:var(--tx2);max-width:64ch;margin:0 0 24px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:20px}
+.search{flex:1 1 220px;max-width:340px;height:40px;padding:0 12px 0 36px;border-radius:10px;border:1px solid var(--line2);background:var(--s1) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%237d756e' stroke-width='1.5' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='M21 21l-4.3-4.3'/%3E%3C/svg%3E") 12px 50% no-repeat;font-size:16px}
+.pill{height:32px;padding:0 12px;border-radius:8px;border:1px solid var(--line);background:none;color:var(--tx2);cursor:pointer;font-size:13px;transition:background-color .15s var(--ease),color .15s var(--ease)}
+.pill:hover{color:var(--tx)}
+.pill[aria-pressed=true]{background:var(--s2);color:var(--tx);border-color:var(--line2)}
+.toggle{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--tx2);margin-left:auto;cursor:pointer}
+.toggle input{accent-color:var(--ac);width:16px;height:16px}
+</style>
+<section class="view" id="v-prompts">
+  <h1>Prompts listos para tu setup</h1>
+  <p class="lead" id="pLead"></p>
+  <div class="bar">
+    <input class="search" id="pq" type="search" placeholder="Buscar" aria-label="Buscar prompts">
+    <div id="cats" style="display:flex;gap:4px;flex-wrap:wrap"></div>
+    <label class="toggle"><input type="checkbox" id="onlyOk">Solo los que funcionan en mi setup</label>
+  </div>
+
+<style>
+.pgrid{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:24px;align-items:start}
+.plist{display:flex;flex-direction:column;gap:4px}
+.pi{display:grid;grid-template-columns:8px minmax(0,1fr);gap:4px 12px;align-items:center;padding:12px 14px;border-radius:10px;border:1px solid transparent;background:none;text-align:left;cursor:pointer;transition:background-color .15s var(--ease)}
+.pi:hover{background:var(--s1)}
+.pi[aria-current=true]{background:var(--s1);border-color:var(--line2)}
+.pi .t{font-weight:500}
+.pi .m{grid-column:2;font-size:12px;color:var(--tx3)}
+.pi.dim .t{color:var(--tx3)}
+.detail{position:sticky;top:80px;background:var(--s1);border:1px solid var(--line);border-radius:16px;padding:24px}
+.detail h2{font-size:22px;font-weight:500;margin:4px 0 8px;line-height:1.2}
+.kicker{font-size:12px;color:var(--tx3)}
+.status{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:10px;background:var(--s2);font-size:14px;color:var(--tx2);margin:16px 0}
+.status .led{margin-top:7px}
+.meta{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;margin:16px 0 20px}
+.meta h3{font-size:12px;font-weight:500;color:var(--tx3);margin:0 0 6px}
+.meta ul{margin:0;padding-left:18px;color:var(--tx2);font-size:14px}
+.meta li+li{margin-top:4px}
+.plan{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--tx2)}
+.code{position:relative;background:#0a0908;border:1px solid var(--line);border-radius:12px}
+.code .hd{display:flex;align-items:center;gap:8px;padding:8px 8px 8px 14px;border-bottom:1px solid var(--line);font-size:12px;color:var(--tx3)}
+.code .hd .btn{margin-left:auto;height:32px;font-size:13px}
+.code pre{margin:0;padding:16px;white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.6 "JetBrains Mono",ui-monospace,monospace;color:#e6dfd8;max-height:520px;overflow:auto}
+.code pre mark{background:rgba(255,90,42,.14);color:var(--ac2);border-radius:3px;padding:0 2px}
+.how{font-size:14px;color:var(--tx2);margin-top:16px}
+.how ol{padding-left:18px;margin:6px 0 0}
+.soon{margin-top:40px}
+.soon h3{font-size:14px;font-weight:500;color:var(--tx2);margin:0 0 10px}
+.soonl{display:flex;flex-wrap:wrap;gap:8px}
+.soonl>span{display:inline-flex;align-items:center;gap:8px;height:32px;padding:0 12px;border-radius:8px;border:1px dashed var(--line2);font-size:13px;color:var(--tx3)}
+@media(max-width:1000px){.pgrid{grid-template-columns:minmax(0,1fr)}.detail{position:static}}
+</style>
+  <div class="pgrid">
+    <div class="plist" id="plist" role="list"></div>
+    <article class="detail" id="detail" aria-live="polite"></article>
+  </div>
+  <div class="soon">
+    <h3>En prueba, llegan pronto</h3>
+    <div class="soonl" id="soon"></div>
+  </div>
+</section>
+
+<style>
+.cl{max-width:760px}
+.cli{display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:4px 12px;align-items:start;padding:16px 0;border-bottom:1px solid var(--line)}
+.cli input{width:18px;height:18px;margin-top:3px;accent-color:var(--ac)}
+.cli .t{font-weight:500}
+.cli .d{grid-column:2;font-size:14px;color:var(--tx2)}
+.cli .d code{font-family:"JetBrains Mono",monospace;font-size:12.5px;background:var(--s2);padding:2px 6px;border-radius:4px}
+.cli a.btn{height:32px;font-size:13px;text-decoration:none;color:var(--tx)}
+.cli.done .t{color:var(--tx3);text-decoration:line-through}
+.prog{display:flex;align-items:center;gap:12px;margin:0 0 8px;font-size:13px;color:var(--tx3)}
+.prog .track{flex:0 1 240px;height:4px;border-radius:2px;background:var(--s3);overflow:hidden}
+.prog .fill{height:100%;background:var(--ac);transition:transform .3s var(--ease);transform-origin:left}
+.group{font-size:13px;color:var(--tx3);margin:28px 0 0}
+</style>
+<section class="view" id="v-checklist">
+  <h1 id="clTitle">Checklist de instalación</h1>
+  <p class="lead">Lo que necesitas instalado antes de usar los prompts. Marca cada paso cuando lo tengas: se guarda en este navegador. Si prefieres que la IA lo haga por ti, usa el prompt "Prepara tu computadora".</p>
+  <div class="prog"><div class="track"><div class="fill" id="clFill"></div></div><span class="mono" id="clCount"></span></div>
+  <div class="cl" id="cl"></div>
+</section>
+
+<style>
+.fgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:24px;align-items:start}
+.ficha{background:var(--s1);border:1px solid var(--line);border-radius:16px;padding:24px}
+.ficha h2{font-size:20px;font-weight:500;margin:0 0 4px}
+.ficha p{color:var(--tx2);font-size:14px;margin:0 0 16px}
+.fld{display:block;margin-bottom:14px}
+.fld span{display:block;font-size:13px;color:var(--tx2);margin-bottom:6px}
+.fld input,.fld select,.fld textarea{width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--line2);background:var(--bg);font-size:16px}
+.fld textarea{min-height:88px;resize:vertical}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.used{font-size:12px;color:var(--tx3);margin-top:4px}
+</style>
+<section class="view" id="v-fichas">
+  <h1>Fichas</h1>
+  <p class="lead">Llénalas una vez. Los prompts que las usan las insertan solas, así la IA trabaja con tus valores y no con los suyos. Se guardan en este navegador.</p>
+  <div class="fgrid" id="fichas"></div>
+</section>
+
+<style>
+.sk{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,520px),1fr));gap:24px;align-items:start}
+.skc{background:var(--s1);border:1px solid var(--line);border-radius:16px;padding:24px}
+.skc h2{font-size:22px;font-weight:500;margin:4px 0 8px;line-height:1.2}
+.skc p{color:var(--tx2);margin:0 0 16px}
+.skc .acts2{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0 0}
+.skc a.btn{text-decoration:none;color:inherit}
+.skc a.btn.pri{color:#140804}
+.steps2{margin:0;padding-left:18px;color:var(--tx2);font-size:14px}
+.steps2 li+li{margin-top:6px}
+.steps2 code{font-family:"JetBrains Mono",monospace;font-size:12.5px;background:var(--s2);padding:2px 6px;border-radius:4px}
+</style>
+<section class="view" id="v-skills">
+  <h1>Skills</h1>
+  <p class="lead">Una skill es un paquete de instrucciones que Claude carga solo cuando haces ese tipo de tarea. La instalas una vez y ya no tienes que pegar ningún prompt. Aquí iremos subiendo las que Franco va creando.</p>
+  <div class="sk" id="sk"></div>
+</section>
+
+<style>
+.gl{columns:2 360px;column-gap:40px}
+.gi{break-inside:avoid;padding:14px 0;border-bottom:1px solid var(--line)}
+.gi dt{font-weight:500}
+.gi dt small{font-weight:400;color:var(--tx3);margin-left:8px;font-size:12px}
+.gi dd{margin:4px 0 0;color:var(--tx2);font-size:14px}
+.empty{color:var(--tx3);padding:24px 0}
+</style>
+<section class="view" id="v-glosario">
+  <h1>Glosario</h1>
+  <p class="lead">Las palabras de este mundo explicadas en simple. Si un prompt usa un término que no conoces, búscalo aquí.</p>
+  <div class="bar"><input class="search" id="gq" type="search" placeholder="Buscar término" aria-label="Buscar en el glosario"><div id="gcats" style="display:flex;gap:4px;flex-wrap:wrap"></div></div>
+  <dl class="gl" id="gl"></dl>
+</section>
+</main>
+</div>
+
+<style>
+.modal{position:fixed;inset:0;z-index:20;display:none;place-items:center;padding:16px;background:rgba(6,5,5,.78)}
+.modal.on{display:grid}
+.card{width:min(560px,100%);max-height:calc(100vh - 32px);overflow:auto;background:var(--s1);border:1px solid var(--line2);border-radius:20px;padding:28px;animation:rise .25s var(--ease)}
+.card h2{font-size:24px;font-weight:500;margin:0 0 6px;line-height:1.2}
+.card .sub{color:var(--tx2);margin:0 0 20px;font-size:14px}
+.q{margin:0 0 18px;border:0;padding:0}
+.q legend{font-size:13px;color:var(--tx2);margin-bottom:8px;padding:0}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px}
+.opt{position:relative}
+.opt input{position:absolute;opacity:0}
+.opt span{display:flex;align-items:center;justify-content:center;height:44px;border-radius:10px;border:1px solid var(--line2);background:var(--bg);font-size:14px;cursor:pointer;transition:border-color .15s var(--ease),background-color .15s var(--ease)}
+.opt input:checked+span{border-color:var(--ac);background:rgba(255,90,42,.08);color:var(--tx)}
+.opt input:focus-visible+span{outline:2px solid var(--ac);outline-offset:2px}
+.hint{font-size:12px;color:var(--tx3);margin-top:6px}
+.acts{display:flex;gap:8px;justify-content:flex-end;margin-top:8px}
+.err{color:#ff8a6a;font-size:13px;min-height:18px}
+.steps{display:flex;gap:4px;margin-bottom:20px}
+.steps i{flex:1;height:3px;border-radius:2px;background:var(--s3)}
+.steps i.on{background:var(--ac)}
+</style>
+<div class="modal" id="onb" role="dialog" aria-modal="true" aria-labelledby="onbT">
+  <form class="card" id="onbF" novalidate>
+    <div class="steps" id="onbSteps"><i></i><i></i></div>
+    <div id="st1">
+      <h2 id="onbT">Bienvenido a la Librería IA</h2>
+      <p class="sub">Es un bonus para quienes entraron a BACKSTAGE en el workshop. Regístrate y en el siguiente paso adaptamos todo a tu computadora y tu DAW.</p>
+      <label class="fld"><span>Tu nombre</span><input id="fName" autocomplete="name" required></label>
+      <label class="fld"><span>El correo con el que entraste a Skool</span><input id="fMail" type="email" autocomplete="email" required></label>
+      <p class="hint">Usa el mismo correo de tu cuenta de Skool: así Franco confirma que eres parte de BACKSTAGE. No se comparte con nadie.</p>
+    </div>
+    <div id="st2" hidden>
+      <h2>Tu setup</h2>
+      <p class="sub">Con esto cada prompt, checklist y paso se adapta a ti. Lo puedes cambiar cuando quieras en Ajustes.</p>
+      <div id="qs"></div>
+    </div>
+    <p class="err" id="onbErr"></p>
+    <div class="acts"><button type="button" class="btn" id="onbBack" hidden>Atrás</button><button type="button" class="btn" id="onbCancel" hidden>Cancelar</button><button class="btn pri" id="onbNext">Siguiente</button></div>
+  </form>
+</div>
+
+<div id="toast" style="position:fixed;left:50%;bottom:24px;transform:translate(-50%,8px);opacity:0;background:var(--tx);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:14px;font-weight:500;transition:opacity .2s var(--ease),transform .2s var(--ease);pointer-events:none;z-index:30"></div>
+
+<script>
+{
+/* ---------- datos del perfil ---------- */
+const Q=[
+ {k:'os',l:'Sistema operativo',o:[['mac','Mac'],['win','Windows']]},
+ {k:'ia',l:'Inteligencia artificial',o:[['claude','Claude'],['chatgpt','ChatGPT']]},
+ {k:'plan',l:'Plan de tu IA',o:[['free','Gratis'],['paid','De pago']],h:'De pago es Pro o superior en Claude, Plus o superior en ChatGPT'},
+ {k:'daw',l:'DAW principal',o:[['fl','FL Studio'],['ableton','Ableton Live'],['otro','Otro DAW']]}
+];
+const LBL={os:{mac:'Mac',win:'Windows'},ia:{claude:'Claude',chatgpt:'ChatGPT'},plan:{free:'Plan gratis',paid:'Plan de pago'},daw:{fl:'FL Studio',ableton:'Ableton Live',otro:'Otro DAW'}};
+const store={get(k,d){try{const v=localStorage.getItem('bsia_'+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem('bsia_'+k,JSON.stringify(v))}catch(e){}}};
+let P=store.get('perfil',null);
+let F=store.get('fichas',{});
+let CK=store.get('check',{});
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=s=>document.querySelector(s);
+const toast=m=>{const t=$('#toast');t.textContent=m;t.style.opacity=1;t.style.transform='translate(-50%,0)';clearTimeout(toast.h);toast.h=setTimeout(()=>{t.style.opacity=0;t.style.transform='translate(-50%,8px)'},1800)};
+
+/* ---------- textos que dependen del perfil ---------- */
+const OS=()=>P.os==='mac'?'Mac (macOS)':'Windows';
+const DAW=()=>P.daw==='fl'?'FL Studio':P.daw==='ableton'?'Ableton Live':(F.dawOtro||'mi DAW');
+const IAapp=()=>P.ia==='claude'?'la app de escritorio de Claude':'la app de escritorio de ChatGPT';
+const runner=()=>{
+ if(P.plan==='free')return 'No puedes ejecutar comandos en mi computadora con mi plan, así que dame los comandos de uno en uno, dime dónde pegarlos ('+(P.os==='mac'?'en la app Terminal':'en PowerShell')+') y espera a que te pegue el resultado antes de darme el siguiente.';
+ return P.ia==='claude'?'Ejecuta tú los comandos en mi computadora desde la pestaña Code de la app de escritorio de Claude. Antes de cada comando dime en una línea qué hace.':'Ejecuta tú los comandos en mi computadora con Codex en la app de escritorio de ChatGPT. Antes de cada comando dime en una línea qué hace.';
+};
+const ficha=()=>{
+ const f=F;const L=[];
+ L.push('- Nombre: '+(f.nombre||P.nombre||'(sin completar)'));
+ L.push('- Sistema: '+OS()+' · DAW: '+DAW()+(f.version?' '+f.version:''));
+ L.push('- Pico de gain staging por canal: '+(f.pico||'-6')+' dB');
+ L.push('- Entregas: '+(f.formato||'WAV 24-bit')+' a '+(f.sr||'48')+' kHz');
+ if(f.plantilla)L.push('- Mi plantilla: '+f.plantilla);
+ if(f.nunca)L.push('- Lo que nunca delego: '+f.nunca);
+ L.push('- Mi nivel con la tecnología: '+(f.nivel||'Básico: explícame todo en simple'));
+ return L.join('\n');
+};
+const idea=()=>{
+ const f=F;
+ return ['- Nombre: '+(f.pNombre||'(elige un nombre)'),'- Qué hace: '+(f.pQue||'(descríbelo)'),'- Controles: '+(f.pCtrl||'los mínimos para que funcione'),'- Presets: '+(f.pPre||'ninguno por ahora'),'- Estética: '+(f.pLook||'oscura y simple')].join('\n');
+};
+
+/* ---------- prompts ---------- */
+const MCP={fl:'https://github.com/francocesti21/fl-studio-mcp-21',ableton:'https://github.com/francocesti21/ableton-mcp-21'};
+const PR=[
+{id:'preparar',cat:'Arranque',t:'Prepara tu computadora',
+ what:'Instala de una vez todo lo que hace falta para usar MCPs y crear plugins: compilador, Git, CMake y Python. La IA revisa qué tienes y solo instala lo que falta.',
+ gets:['Tu computadora lista para el resto de la librería','Una lista final de lo que quedó instalado'],
+ needs:()=>['Conexión a internet','Tu contraseña de administrador',P.os==='mac'?'Unos 5 GB libres':'Unos 10 GB libres (Visual Studio es grande)'],
+ access:()=>['Ejecutar comandos en tu terminal','Instalar programas'],
+ free:'lim',freeNote:'Funciona, pero la IA no puede ejecutar nada por ti: te da cada comando y tú lo pegas.',
+ avail:()=>({s:'ok'}),
+ txt:()=>`Soy productor musical y quiero preparar mi computadora para usar MCPs con mi DAW y crear plugins VST3. Mi sistema es ${OS()}.
+
+Revisa qué tengo instalado y lo que falte instálalo, paso a paso:
+${P.os==='mac'?`1. Xcode Command Line Tools (xcode-select --install)
+2. Homebrew
+3. Git
+4. CMake
+5. Python 3`:`1. Visual Studio Community 2022 con la carga de trabajo "Desarrollo para el escritorio con C++"
+2. Git para Windows
+3. CMake (comprueba si ya vino con Visual Studio)
+4. Python 3, marcando "Add python.exe to PATH" en el instalador`}
+
+${runner()}
+
+Antes de instalar cada cosa explícame en una frase qué es y para qué la voy a usar, en palabras simples. Si algo ya está instalado, no lo reinstales. Al final comprueba cada herramienta con su comando de versión y dame una lista de lo que quedó listo y lo que falló.`},
+
+{id:'asistente',cat:'Arranque',t:'Configura tu IA como asistente de estudio',
+ what:'Convierte tu ficha de productor en instrucciones fijas para tu IA. Así no tienes que explicarle cada vez tu DAW, tus valores ni qué decisiones son solo tuyas.',
+ gets:['Un texto de instrucciones para pegar en tu Proyecto','Una IA que ya conoce tu forma de trabajar'],
+ needs:()=>['Tu ficha de productor llena (sección Fichas)'],
+ access:()=>['Ninguno: solo escribe texto'],
+ free:'si',freeNote:P_free_proj(),
+ avail:()=>({s:'ok'}),uses:'ficha',
+ txt:()=>`Quiero que me ayudes a configurar a mi asistente de estudio. Esta es mi ficha:
+
+${ficha()}
+
+Con esta ficha escribe las instrucciones que voy a pegar en ${P.ia==='claude'?'un Proyecto de Claude (Instrucciones del proyecto)':'un Proyecto de ChatGPT (Instrucciones)'}. Deben decir:
+- Quién soy y cómo trabajo, con mis valores exactos.
+- Reglas: la IA se encarga de lo repetitivo (ordenar, nombrar, rutear, preparar). Las decisiones creativas son mías: nunca compone, nunca elige sonidos y nunca decide cuánto efecto lleva algo.
+- Antes de tocar mi sesión, me dice qué va a hacer y espera mi confirmación.
+- Si un valor no está en mi ficha, me lo pregunta en vez de inventarlo.
+- Me habla en español neutro, directo, ${(F.nivel||'').startsWith('Avanzado')?'sin explicar de más':'explicando los términos técnicos en simple'}.
+
+Dame el texto final en un solo bloque listo para copiar y después dime en 3 pasos dónde pegarlo.`},
+
+{id:'mcp',cat:'MCPs',t:'Instala el MCP de tu DAW',
+ what:'Conecta tu IA con tu DAW para que pueda nombrar canales, rutear, colorear y organizar tu sesión por ti. Usa el MCP de Franco, gratis y de código abierto.',
+ gets:['Tu IA conectada a tu DAW','Una prueba final para confirmar que funciona'],
+ needs:()=>['FL Studio 2025 o más nuevo','Haber hecho "Prepara tu computadora"',IAapp(),...(P.os==='win'?['loopMIDI instalado (está en tu checklist)','Python 3.12: las versiones más nuevas todavía no funcionan con el MCP']:[])],
+ access:()=>['Ejecutar comandos para instalar el MCP','La carpeta de scripts de FL (Documentos › Image-Line › FL Studio › Settings › Hardware)','El archivo de configuración de tu IA'],
+ free:'lim',freeNote:'Se puede instalar y usar, pero cada acción en el DAW gasta mensajes y en el plan gratis se acaban rápido.',
+ avail:()=>{
+  if(P.daw==='otro')return {s:'off',m:'Por ahora solo hay MCP de Franco para FL Studio y Ableton. Con otro DAW puedes usar los prompts que no necesitan MCP, como el Vocal Rider.'};
+  if(P.daw==='ableton')return {s:'off',m:'Próximamente. El MCP de Ableton está en prueba y se publica pronto. Mientras tanto puedes usar los prompts que no necesitan MCP, como el Vocal Rider o Aprende a usar un plugin.'};
+  if(P.ia==='chatgpt')return {s:'warn',m:'No probado en ChatGPT. Codex acepta MCPs, pero se configura en otro archivo (config.toml) y Franco solo lo probó con Claude.'};
+  if(P.os==='win')return {s:'warn',m:'Beta en Windows. El instalador viene del proyecto original y está probado en Windows 11, pero las mejoras de Franco todavía no se probaron ahí. Si algo falla, avísale en BACKSTAGE.'};
+  return {s:'ok'}},
+ txt:()=>`Quiero instalar un MCP para que puedas controlar ${DAW()} desde ${P.ia==='claude'?'Claude':'ChatGPT'}. Mi sistema es ${OS()}.
+
+El MCP está en este repositorio: ${MCP.fl}
+
+1. Lee el README del repositorio y sigue la sección ${P.os==='win'?'"Instalación (Windows) · beta"':'"Instalación (Mac)"'} sin saltarte pasos.${P.os==='win'?' Antes de empezar, comprueba que tengo Python 3.12 (no una versión más nueva) y loopMIDI con los puertos "FLStudioMCP RX" y "FLStudioMCP TX".':''}
+2. ${runner()}
+3. Cuando haya que configurar ${P.ia==='claude'?'el archivo claude_desktop_config.json':'Codex (archivo config.toml)'}, muéstrame el cambio antes de guardarlo y no borres otros MCPs que ya tenga.
+4. Cuando haya que activar el script dentro de FL Studio (Options › MIDI Settings), guíame clic por clic: qué puerto elijo, qué tipo de controlador y qué número de puerto.
+5. Antes de cada paso dime en una frase qué hace y por qué es seguro.
+
+Al final dime que reinicie ${DAW()} y ${P.ia==='claude'?'Claude':'ChatGPT'}, y haz una prueba de conexión que solo lea información de mi proyecto, sin cambiar nada.`},
+
+{id:'ping',cat:'MCPs',t:'Comprueba que tu MCP responde',
+ what:'Una prueba segura de solo lectura para saber si la IA ve tu proyecto. Úsala cada vez que abras el DAW antes de pedir algo grande.',
+ gets:['Confirmación de que la conexión funciona','Un resumen de tu proyecto abierto'],
+ needs:()=>['El MCP instalado',DAW()+' abierto con un proyecto'],access:()=>['Leer tu proyecto (no cambia nada)'],
+ free:'si',freeNote:'Sí, gasta muy pocos mensajes.',
+ avail:()=>mcpAvail(),
+ txt:()=>`Comprueba la conexión con ${DAW()} usando el MCP. Solo lee, no cambies nada.
+
+Dime:
+- Si la conexión responde
+- El tempo del proyecto
+- Cuántos canales${P.daw==='fl'?' del Channel Rack y cuántas pistas del mixer':' y pistas'} hay y cómo se llaman las primeras 10
+
+Si no responde, dime las 3 causas más probables en orden y cómo revisar cada una, sin tocar nada todavía.`},
+
+{id:'organizar',cat:'Tu DAW',t:'Organiza una sesión de stems',
+ what:'Toma una sesión con decenas de stems importados y la deja lista para mezclar: cada stem en su pista del mixer, grupos, buses, colores y nombres. Es la demo del workshop.',
+ gets:['Cada stem en su propia pista del mixer','Grupos de batería, bajos, instrumentos, FX y voces con sus buses','Copias del tema completo silenciadas y apartadas'],
+ needs:()=>['El MCP instalado y funcionando','La sesión con los stems ya importados','Tu ficha de productor'],
+ access:()=>['Cambiar nombres, colores, ruteo y volúmenes de tu sesión'],
+ free:'lim',freeNote:'Una sesión grande usa muchas acciones. En el plan gratis puede cortarse a la mitad: hazlo por grupos.',
+ avail:()=>mcpAvail(),uses:'ficha',
+ txt:()=>`Organiza mi sesión de ${DAW()} usando el MCP. Primero lee el proyecto y muéstrame tu plan en una lista. No cambies nada hasta que te diga que sí.
+
+Mis datos:
+${ficha()}
+
+Reglas:
+1. Revisa si hay exportaciones del tema completo (Master, Current, Mix o parecidas). Déjalas silenciadas y apartadas al final.
+2. Orden: batería, bajos, instrumentos, FX y transiciones, voces.
+3. Cada stem va en su propia pista${P.daw==='fl'?' del mixer':''}, incluido cada FX.
+4. Grupos: Drums, Bajos (808 y bajos de synth), Instrumentos, FX y Voces. Los vocal chops cuentan como instrumentos o FX, no como voces.
+5. Voces: principal, dobles, armonías y adlibs, cada una en su pista y todas al bus de Voces.
+6. Drums, Bajos, Instrumentos y FX van al bus Beat. Beat y Voces van a un Pre-Master.
+7. Cada grupo tiene un color y sus pistas usan ese mismo color.
+8. Solo renombra un stem si el sonido es reconocible por su nombre de archivo. Si no estás seguro, deja el nombre original.
+9. No toques volúmenes, efectos ni paneo: eso lo decido yo.
+
+Al terminar dime qué hiciste, qué no pudiste hacer por límites del MCP y qué me falta hacer a mano.`},
+
+{id:'plantilla',cat:'Tu DAW',t:'Arma tu plantilla de sesión',
+ what:'Construye tu plantilla de mixer en una sola orden: pistas, grupos, buses, colores y ruteo. El MCP no trae ninguna plantilla de fábrica: la armas a tu medida.',
+ gets:['Tu plantilla armada y ruteada','Una sesión vacía lista para guardar como plantilla'],
+ needs:()=>['El MCP instalado','Un proyecto nuevo y vacío abierto'],access:()=>['Crear nombres, colores y ruteo en el mixer'],
+ free:'lim',freeNote:'Funciona si la plantilla es chica. Para plantillas grandes conviene un plan de pago.',
+ avail:()=>mcpAvail(),uses:'ficha',
+ txt:()=>`Quiero armar mi plantilla de sesión en ${DAW()} con el MCP, en un proyecto vacío.
+
+${F.plantilla?'Esta es la estructura que quiero:\n'+F.plantilla:'Antes de empezar hazme estas preguntas en un solo mensaje:\n1. Qué grupos quiero (por ejemplo Drums, Bajos, Instrumentos, Voces) y cuántas pistas lleva cada uno\n2. Qué color tiene cada grupo\n3. A qué bus va cada grupo y si quiero un Pre-Master\n4. Si quiero una pista de Referencia que vaya directo al Master'}
+
+Antes de crear nada, muéstrame la plantilla como un esquema de texto (pistas → grupos → buses → master) y espera mi confirmación. Después créala, pon los mismos nombres y colores en ${P.daw==='fl'?'la playlist':'las pistas'} y dime qué parte tengo que terminar a mano.`},
+
+{id:'rider',cat:'Audio',t:'Vocal Rider',
+ what:'Empareja el volumen de una voz frase por frase, como el plugin Vocal Rider, e imprime el resultado en un archivo nuevo. Funciona con cualquier DAW porque trabaja sobre el WAV.',
+ gets:['Un WAV nuevo con el riding aplicado','Una gráfica antes y después','Una revisión de clipping del original'],
+ needs:()=>['El WAV de la voz exportado de tu DAW'],access:()=>['Ninguno: subes el archivo al chat'],
+ free:'si',freeNote:'Sí. El plan gratis puede ejecutar código con archivos que subes.',
+ avail:()=>P.ia==='chatgpt'?{s:'warn',m:'No probado en ChatGPT. Debería funcionar porque usa Python con tu archivo, pero Franco lo probó solo con Claude.'}:{s:'ok'},
+ txt:()=>`Quiero que hagas el trabajo de un vocal rider sobre una voz que te adjunto, imprimiendo el resultado en un archivo NUEVO. Nunca modifiques ni sobrescribas el archivo original.
+
+ANTES DE EMPEZAR, hazme estas preguntas en un solo mensaje y espera mis respuestas (si ya respondí alguna en este mensaje, no la repitas):
+1. ¿Cuál es el archivo de la voz? (si no está adjunto, pídemelo)
+2. ¿Es la voz principal, un doble, armonías o adlibs?
+3. ¿Límites del riding? Por defecto: bajar máximo -6 dB y subir máximo +3 dB.
+4. ¿Pico final? Por defecto: respetar el nivel original con techo de -0.3 dBFS. Alternativa: llevar todo el archivo a un pico de -3 dBFS para dejar margen a la cadena.
+5. ¿Hay partes que no quieres que toque (por ejemplo, un grito o un susurro intencional)? Dame los segundos.
+
+MÉTODO (sigue estos parámetros exactamente):
+- Lee el WAV con Python (numpy, scipy, soundfile, matplotlib). Mantén la misma frecuencia de muestreo y exporta en WAV 24-bit.
+- Detección: suma a mono, RMS en ventanas de 30 ms con salto de 10 ms, nivel en dBFS, suavizado gaussiano sigma=8 frames (~80 ms).
+- Detección de voz activa: umbral = máximo entre (percentil 95 del nivel − 30 dB) y −55 dBFS. Cierra huecos menores a 150 ms y agrega 50 ms de margen.
+- Nivel objetivo = mediana del nivel suavizado en las zonas con voz.
+- Ganancia = objetivo − nivel, limitada a los valores de la pregunta 3.
+- No subas nunca silencios, respiraciones ni colas suaves: solo sube donde el nivel esté al menos 12 dB por encima del umbral. Fuera de la voz, 0 dB.
+- Suaviza la curva de ganancia con gaussiano sigma=6 frames (~60 ms, sin desfase) e interpólala a cada muestra.
+- Seguridad: si el pico de salida pasa de −0.3 dBFS, baja todo el archivo hasta −0.3 dBFS. Si elegí −3 dBFS en la pregunta 4, normaliza el pico final a −3 dBFS.
+- Guarda como "<nombre original> - Rider.wav".
+
+ENTREGA:
+1. El WAV nuevo.
+2. Una imagen PNG con tres paneles: forma de onda original, forma de onda con riding y la curva de ganancia (rojo = baja, azul = sube) en dB vs. segundos.
+3. Un resumen corto con: nivel objetivo (dBFS RMS), pico antes → después, diferencia entre partes fuertes y suaves antes → después (percentil 10 a 90 en zonas con voz), corte y subida máximos, % del tiempo bajando y subiendo más de 1 dB, y los segundos donde más bajaste.
+4. Revisión de clipping del original: muestras planas consecutivas en el pico (clipping digital real), cuántas muestras pasan de −1 dBFS y de −0.5 dBFS antes y después, y en qué segundos se concentran. Aclárame que el riding solo cambia el volumen y no repara distorsión grabada. Si la hay, sugiéreme un declipper (por ejemplo, iZotope RX De-clip) o volver a grabar esas frases.
+
+Tono: español neutro, directo, sin explicar de más.`},
+
+{id:'voxstage',cat:'Plugins',t:'Instala Vox Stage',
+ what:'Instala el plugin de efectos vocales de Franco: risers, stutters, throws de reverb y delay, y más, aplicados a una frase en segundos. Lo arrastras a tu DAW ya impreso.',
+ gets:['Vox Stage instalado y listo para usar','Tu DAW detectándolo'],
+ needs:()=>['Haber hecho "Prepara tu computadora"','Un Mac (la versión de Windows llega pronto)'],
+ access:()=>['Descargar y compilar el código','Copiar el plugin a la carpeta de plugins de tu sistema'],
+ free:'lim',freeNote:'Se puede, pero la compilación tiene varios pasos y en el plan gratis los haces tú copiando comandos.',
+ avail:()=>P.os==='win'?{s:'off',m:'La versión para Windows está en camino. Por ahora Vox Stage se instala solo en Mac.'}:(P.ia==='chatgpt'?{s:'warn',m:'No probado en ChatGPT. Los pasos son los mismos, pero Franco los probó solo con Claude.'}:{s:'ok'}),
+ txt:()=>`Quiero instalar el plugin Vox Stage en mi ${OS()}. El código está en https://github.com/francocesti21/vox-fx-21
+
+1. Descarga el código en una carpeta de mi usuario y lee su guía (LEEME.md) antes de empezar.
+2. Compílalo en modo Release con CMake.
+3. Instala el VST3 en ~/Library/Audio/Plug-Ins/VST3 y el AU en ~/Library/Audio/Plug-Ins/Components.
+4. ${runner()}
+
+Si la compilación falla, lee el error, explícamelo en simple y corrígelo antes de seguir. Al final dime cómo hacer que ${DAW()} lo encuentre${P.daw==='fl'?' (Options › Manage plugins › Find installed plugins)':P.daw==='ableton'?' (Preferencias › Plug-ins › Volver a escanear)':''}.`},
+
+{id:'plugin',cat:'Plugins',t:'Crea tu propio plugin',
+ what:'El prompt maestro para crear un plugin VST3 desde cero con JUCE, a partir de tu ficha de idea. Te muestra un preview del diseño antes de programarlo y termina con el plugin instalado.',
+ gets:['Un plugin VST3 propio funcionando en tu DAW','Su código guardado en tu computadora para mejorarlo después'],
+ needs:()=>['Haber hecho "Prepara tu computadora"','Tu ficha de idea de plugin llena','Paciencia: la primera versión toma de 1 a 3 horas de ida y vuelta'],
+ access:()=>['Crear carpetas y archivos en tu computadora','Ejecutar comandos para compilar','Instalar el plugin en tu carpeta de plugins'],
+ free:'no',freeNote:'No. Crear un plugin necesita que la IA ejecute y corrija código muchas veces. En el plan gratis te quedas sin mensajes a mitad.',
+ avail:()=>{if(P.plan==='free')return {s:'off',m:'Necesita un plan de pago. Con el plan gratis puedes usar la ficha para pensar tu idea y dejarla lista.'};
+  if(P.ia==='chatgpt')return {s:'warn',m:'No probado en ChatGPT. Con Codex debería funcionar, pero Franco lo probó solo con Claude.'};
+  return {s:'warn',m:'Beta: funciona, pero cada plugin es distinto. Ten paciencia con las primeras pruebas y pide cambios de a uno.'}},uses:'idea',
+ txt:()=>`Quiero crear mi propio plugin de audio VST3 con JUCE y CMake en mi ${OS()}, para usarlo en ${DAW()}. Esta es mi idea:
+
+${idea()}
+
+Trabaja en este orden y no te adelantes:
+1. Hazme hasta 5 preguntas para cerrar lo que falte de la idea, en un solo mensaje. Si algo es una decisión creativa (cómo suena, cuánto efecto), pregúntame: no la decidas tú.
+2. Muéstrame un preview de la interfaz como imagen o página antes de programar el audio. Espera mi visto bueno.
+3. Crea el proyecto en una carpeta de mi usuario llamada Plugins, con JUCE descargado por CMake. Formato VST3${P.os==='mac'?' y AU':''}.
+4. ${runner()}
+5. Compila en Release. Si falla, lee el error, corrígelo y vuelve a compilar hasta que funcione.
+6. Instala el plugin en ${P.os==='mac'?'~/Library/Audio/Plug-Ins/VST3 (y el AU en Components)':'C:\\Program Files\\Common Files\\VST3'}.
+7. Dame una lista corta de pruebas para hacer en ${DAW()} y espera mis comentarios.
+
+Reglas: código simple y ordenado, sin funciones que no pedí. Si algo no se puede hacer, dímelo claro y propón la alternativa más cercana.`},
+
+{id:'noveplugin',cat:'Si algo falla',t:'Mi DAW no ve el plugin',
+ what:'Encuentra por qué tu DAW no muestra un plugin que instalaste y lo arregla paso a paso.',
+ gets:['El plugin visible en tu DAW','La causa explicada en simple'],
+ needs:()=>['El nombre del plugin'],access:()=>['Revisar tus carpetas de plugins'],
+ free:'si',freeNote:'Sí.',avail:()=>({s:'ok'}),
+ txt:()=>`Instalé un plugin y ${DAW()} no lo muestra. Mi sistema es ${OS()}. El plugin se llama: (escribe el nombre)
+
+Ayúdame a encontrar la causa en este orden:
+1. Que el archivo .vst3${P.os==='mac'?' (o .component si es AU)':''} esté en la carpeta correcta: ${P.os==='mac'?'~/Library/Audio/Plug-Ins/VST3':'C:\\Program Files\\Common Files\\VST3'}.
+2. Que ${DAW()} esté escaneando esa carpeta${P.daw==='fl'?' (Options › Manage plugins)':P.daw==='ableton'?' (Preferencias › Plug-ins, con VST3 activado)':''}.
+3. Que haya vuelto a escanear después de instalar.
+${P.os==='mac'?'4. Que macOS no lo esté bloqueando por no estar firmado. Si es así, explícame cómo desbloquearlo de forma segura solo para este plugin.':'4. Que el antivirus no lo haya puesto en cuarentena.'}
+
+${runner()}`},
+
+{id:'nomcp',cat:'Si algo falla',t:'El MCP no responde',
+ what:'Revisa la conexión entre tu IA y tu DAW cuando la IA dice que no encuentra el MCP o que no hay respuesta.',
+ gets:['La conexión funcionando otra vez','Qué falló, para que no vuelva a pasar'],
+ needs:()=>[DAW()+' abierto'],access:()=>['Leer el archivo de configuración de tu IA','Revisar la instalación del MCP'],
+ free:'si',freeNote:'Sí.',avail:()=>mcpAvail(),
+ txt:()=>`Mi MCP de ${DAW()} no responde. Mi sistema es ${OS()} y uso ${P.ia==='claude'?'Claude':'ChatGPT'}.
+
+Revisa en este orden y detente apenas encuentres el problema:
+1. Que el MCP aparezca en la configuración de ${P.ia==='claude'?'Claude (claude_desktop_config.json)':'Codex (config.toml)'} con la ruta correcta.
+2. Que ${DAW()} esté abierto y el script del MCP activado en Options › MIDI Settings${P.os==='win'?', y que loopMIDI esté abierto con los puertos FLStudioMCP RX y FLStudioMCP TX':''}.
+3. Que haya reiniciado ${DAW()} y ${P.ia==='claude'?'Claude':'ChatGPT'} después de instalarlo.
+4. Que la versión del script dentro de ${DAW()} sea la misma que la del MCP.
+
+${runner()}
+No reinstales nada sin preguntarme.`},
+
+{id:'manual',cat:'Plugins',t:'Aprende a usar un plugin',
+ what:'Subes el manual del plugin en PDF o pegas el link, y la IA te enseña a usarlo de verdad: qué hace cada control, en qué orden tocarlos y ejercicios para practicar en tu DAW. Te explica las opciones, pero cómo debe sonar lo decides tú.',
+ gets:['Un mapa del plugin: qué hace cada sección y cada control','Ejercicios cortos para practicar en tu DAW','Los errores más comunes y cómo detectarlos','Una hoja resumen para tener a mano'],
+ needs:()=>['El manual del plugin en PDF o el link a la página del manual','El plugin instalado en tu DAW'],
+ access:()=>['Ninguno: subes el PDF o pegas el link en el chat'],
+ free:'si',freeNote:'Sí. Un manual muy largo gasta más mensajes: si te quedas sin mensajes, sube solo los capítulos que te interesan.',
+ avail:()=>P.ia==='chatgpt'?{s:'warn',m:'No probado en ChatGPT. Debería funcionar porque solo lee el manual, pero Franco lo probó solo con Claude.'}:{s:'ok'},
+ txt:()=>`Quiero aprender a usar un plugin de forma correcta. Te paso su manual: (adjunta el PDF o pega aquí el link del manual)
+
+Produzco en ${DAW()} en ${OS()}.
+
+Antes de empezar, hazme estas preguntas en un solo mensaje y espera mis respuestas:
+1. Para qué lo quiero usar (por ejemplo voces, 808, batería, master)
+2. Mi nivel con este tipo de plugin: nunca lo usé, lo uso a ciegas o lo uso pero quiero dominarlo
+3. Qué género produzco
+
+Después, usando solo lo que dice el manual (si algo no está en el manual, dímelo en vez de adivinar):
+1. Explícame en 3 o 4 frases qué hace el plugin y en qué se diferencia de otros parecidos.
+2. Recorre la interfaz por secciones: qué hace cada control, en qué orden tocarlos y cuáles puedo ignorar al principio. Cuando expliques algo importante, dime en qué página o sección del manual está.
+3. Espera a que te diga que ya lo probé en ${DAW()} antes de seguir.
+4. Dame 3 ejercicios cortos, de menos a más, con un punto de partida y qué escuchar al mover cada control. Cómo debe sonar lo decido yo: no me des un "preset perfecto".
+5. Los errores más comunes con este plugin y cómo darme cuenta de que los estoy cometiendo.
+6. Una hoja resumen de una página con los controles clave y sus atajos.
+
+Háblame en español neutro, simple y directo.`}
+];
+function P_free_proj(){return 'Sí. En el plan gratis de Claude tienes hasta 5 Proyectos.'}
+function mcpAvail(){return PR[2].avail()}
+const SK=[
+ {id:'copiloto-sesiones-fl',t:'Copiloto de sesiones FL',cat:'FL Studio',
+  what:'Tu asistente para FL Studio: organiza stems, colorea mixer y playlist, arma plantillas, hace gain staging y vocal riding. Antes de cada decisión te pregunta, te da opciones con una recomendada y por qué, y solo ejecuta lo que tú eliges.',
+  needs:['Claude (funciona en todos los planes)','El MCP de FL Studio instalado para las tareas dentro de FL','Para gain staging y vocal riding: los WAV de tus stems'],
+  file:'skills/copiloto-sesiones-fl.zip',
+  use:['Organiza los stems de esta sesión','Haz gain staging de la sesión','Pásale el vocal rider a las voces']}
+];
+const SOON=['MCP de Ableton','Gain staging automático','Limpieza de proyecto','Preparar entregas','Comparar con una referencia','Vox Stage para Windows'];
+
+/* ---------- checklist ---------- */
+const CL=()=>{
+ const ia=P.ia==='claude'?[{id:'app',t:'App de escritorio de Claude',d:'Los MCPs funcionan desde la app de escritorio, no desde el navegador.',u:'https://claude.ai/download'}]:[{id:'app',t:'App de escritorio de ChatGPT',d:'Incluye Codex, que es lo que se conecta con MCPs.',u:'https://openai.com/chatgpt/download/'}];
+ const mac=[
+  {id:'clt',t:'Xcode Command Line Tools',d:'El compilador de Apple. Abre Terminal y pega <code>xcode-select --install</code>. Trae Git incluido.'},
+  {id:'brew',t:'Homebrew',d:'Instalador de programas para Mac. Copia el comando de su web en Terminal.',u:'https://brew.sh'},
+  {id:'cmake',t:'CMake',d:'Arma los proyectos de plugins. Con Homebrew: <code>brew install cmake</code>.',u:'https://cmake.org/download/'},
+  {id:'py',t:'Python 3',d:'Lo usan los MCPs. Con Homebrew: <code>brew install python</code>.',u:'https://www.python.org/downloads/'}];
+ const win=[
+  {id:'vs',t:'Visual Studio Community 2022',d:'El compilador de Windows. Al instalar, marca "Desarrollo para el escritorio con C++". Es gratis.',u:'https://visualstudio.microsoft.com/es/vs/community/'},
+  {id:'git',t:'Git para Windows',d:'Descarga código de GitHub y mantiene tus proyectos actualizados.',u:'https://git-scm.com/download/win'},
+  {id:'cmake',t:'CMake',d:'Arma los proyectos de plugins. Puede venir con Visual Studio: compruébalo con <code>cmake --version</code> en PowerShell.',u:'https://cmake.org/download/'},
+  {id:'py',t:'Python 3.12',d:'Lo usan los MCPs. Instala la 3.12, no una más nueva: la librería de MIDI del MCP todavía no funciona en 3.13. En el instalador marca "Add python.exe to PATH".',u:'https://www.python.org/downloads/windows/'},
+  ...(P.daw==='fl'?[{id:'loopmidi',t:'loopMIDI',d:'Crea los puertos MIDI virtuales que usa el MCP de FL en Windows. Ábrelo y crea dos puertos llamados exactamente <code>FLStudioMCP RX</code> y <code>FLStudioMCP TX</code>.',u:'https://www.tobias-erichsen.de/software/loopmidi.html'}]:[])];
+ const daw=P.daw==='otro'?[]:[{id:'daw',t:DAW()+' actualizado',d:P.daw==='fl'?'Versión 2025 o más nueva para que el MCP funcione completo.':'Live 11 o 12.'}];
+ return [
+  {g:'Tu IA',items:ia},
+  {g:'Herramientas para '+(P.os==='mac'?'Mac':'Windows'),items:P.os==='mac'?mac:win},
+  {g:'Cuentas y DAW',items:[{id:'gh',t:'Cuenta de GitHub',d:'Gratis. Solo la necesitas si vas a crear y guardar tus propios plugins.',u:'https://github.com/signup'},...daw]}
+ ];
+};
+
+/* ---------- glosario ---------- */
+const GL=[
+ ['IA','IA generativa','IA que crea contenido nuevo (texto, imágenes, audio) a partir de lo que aprendió. Generar no es hacer música: aquí la usamos para el trabajo repetitivo, no para crear por ti.'],
+ ['IA','Modelo','El "cerebro" detrás de la IA. Claude y ChatGPT tienen varios modelos: los más grandes razonan mejor y gastan más de tu límite.'],
+ ['IA','Prompt','El mensaje con instrucciones que le escribes a la IA. Mientras más claro y específico, menos intentos necesitas.'],
+ ['IA','Prompt maestro','Un prompt largo y probado que hace un trabajo completo de una vez, con preguntas, pasos y entrega definidos. Los de esta librería lo son.'],
+ ['IA','Contexto','Todo lo que la IA tiene presente en una conversación: tus mensajes, archivos y respuestas. Si la conversación se hace muy larga, empieza a olvidar lo del principio.'],
+ ['IA','Límite de uso','La cantidad de mensajes o trabajo que tu plan permite en un periodo. Se reinicia cada algunas horas. Las tareas largas con herramientas lo gastan más rápido.'],
+ ['IA','Proyecto','Un espacio en Claude o ChatGPT con instrucciones y archivos fijos. Todas las conversaciones dentro de él ya saben quién eres y cómo trabajas.'],
+ ['IA','Skill','Un paquete de instrucciones que Claude carga cuando hace un tipo de tarea. Es como un prompt maestro que no tienes que pegar cada vez.'],
+ ['IA','IA slop','Contenido hecho con IA en masa, sin criterio, que se nota genérico. Lo contrario de lo que buscamos.'],
+ ['IA','Model collapse','Cuando las IA aprenden de contenido hecho por otras IA y su calidad cae. Por eso lo humano y el criterio valen más que nunca.'],
+ ['Apps','Claude Desktop','La app de Claude para Mac y Windows. Es la que se conecta con tu computadora y tus MCPs.'],
+ ['Apps','Claude Code','La parte de Claude que ejecuta comandos y escribe código en tu computadora por sí sola. Viene en los planes de pago, como la pestaña Code de la app de escritorio.'],
+ ['Apps','ChatGPT','La IA de OpenAI. Su app de escritorio también acepta MCPs a través de Codex.'],
+ ['Apps','Codex','El agente de programación de OpenAI dentro de ChatGPT. Es el equivalente a Claude Code.'],
+ ['Conexión','MCP','Model Context Protocol. Un "cable" estándar que conecta tu IA con otro programa, por ejemplo tu DAW, para que pueda leerlo y hacer acciones dentro de él.'],
+ ['Conexión','Servidor MCP','El programa que hace de puente entre tu IA y la otra app. Se instala una vez y queda corriendo cuando abres la IA.'],
+ ['Conexión','Conector','Un MCP ya armado que activas con un clic desde los ajustes de tu IA, como Google Drive o Notion.'],
+ ['Conexión','API','La puerta oficial que un programa abre para que otros programas le hablen. El MCP de FL usa la API de scripts de FL Studio.'],
+ ['Conexión','Script de controlador','Un archivo que FL Studio o Ableton cargan como si fuera un controlador MIDI. Es la parte del MCP que vive dentro de tu DAW.'],
+ ['Conexión','Archivo de configuración','Un archivo de texto donde tu IA guarda qué MCPs tiene instalados. En Claude se llama claude_desktop_config.json.'],
+ ['Conexión','JSON','Un formato de texto ordenado con llaves y comillas. Muchos archivos de configuración lo usan: una coma de más lo rompe.'],
+ ['Código','Terminal','La ventana donde escribes comandos en vez de hacer clics. En Mac es la app Terminal, en Windows es PowerShell.'],
+ ['Código','Comando','Una orden de texto que escribes en la terminal, como git pull o cmake --build.'],
+ ['Código','Ruta','La dirección de un archivo o carpeta en tu computadora, como ~/Library/Audio/Plug-Ins/VST3.'],
+ ['Código','Repo','Repositorio. Una carpeta de código con todo su historial de cambios, normalmente guardada en GitHub.'],
+ ['Código','GitHub','La web donde se guardan y comparten repos. Los MCPs y plugins de Franco viven ahí.'],
+ ['Código','Git','El programa que descarga repos y guarda versiones de tu código. Te deja volver atrás si algo se rompe.'],
+ ['Código','Clonar','Descargar un repo completo a tu computadora con git clone.'],
+ ['Código','git pull','Traer los últimos cambios de un repo que ya clonaste. Así actualizas un MCP o un plugin.'],
+ ['Código','Compilar','Convertir el código que escribió la IA en un programa que funciona, por ejemplo un archivo .vst3.'],
+ ['Código','C++','El lenguaje de programación en que se hacen casi todos los plugins de audio.'],
+ ['Código','Python','Un lenguaje de programación sencillo. Lo usan los MCPs y los scripts que procesan audio, como el Vocal Rider.'],
+ ['Código','JUCE','El framework más usado para crear plugins de audio. Te da la base para que el plugin funcione en cualquier DAW.'],
+ ['Código','CMake','La herramienta que arma el proyecto de un plugin y le dice al compilador qué construir.'],
+ ['Código','Xcode Command Line Tools','El compilador de Apple, sin la app completa de Xcode. Es lo mínimo para crear plugins en Mac.'],
+ ['Código','Visual Studio','El programa de Microsoft que trae el compilador de C++ para Windows. No es lo mismo que VS Code.'],
+ ['Conexión','loopMIDI','Un programa gratis para Windows que crea puertos MIDI virtuales. El MCP de FL los usa en Windows para hablar con FL Studio.'],
+ ['Código','Homebrew','Un instalador de programas para Mac que funciona desde la terminal.'],
+ ['Código','Código abierto','Código que cualquiera puede ver, usar y mejorar. Los MCPs de Franco lo son.'],
+ ['Plugins','VST3','El formato de plugin estándar. Funciona en FL Studio, Ableton y casi todos los DAW, en Mac y Windows.'],
+ ['Plugins','AU','Audio Unit. El formato de plugin de Apple: solo existe en Mac y lo usan Logic y GarageBand.'],
+ ['Plugins','Firma de código','Un sello que dice quién hizo un programa. macOS bloquea los plugins sin firma que vienen de otra computadora.'],
+ ['Plugins','Preset','Una configuración guardada de un plugin para volver a usarla con un clic.'],
+ ['Producción','Stem','La pista de audio de un solo elemento de la canción: el kick, el bajo, la voz principal.'],
+ ['Producción','Bus','Una pista del mixer que junta varias pistas para procesarlas juntas, como el bus de voces.'],
+ ['Producción','Ruteo','A qué pista o bus manda su señal cada canal.'],
+ ['Producción','Pre-Master','El bus donde se juntan beat y voces antes del Master.'],
+ ['Producción','Gain staging','Ajustar el volumen de cada canal antes de mezclar para que todo entre con espacio y nada sature.'],
+ ['Producción','Plantilla','Una sesión vacía con tu mixer, grupos y ruteo ya armados para empezar más rápido.'],
+ ['Producción','Vocal rider','Un proceso que sube y baja el volumen de la voz frase por frase para que se escuche pareja.']
+];
+
+/* ---------- render ---------- */
+const LEDCLS={ok:'ok',warn:'warn',off:''};
+const FREE={si:['ok','Funciona en el plan gratis'],lim:['warn','Plan gratis con límites'],no:['','Necesita plan de pago']};
+let cat='Todos',sel=null,view='prompts',gcat='Todas';
+function strip(){
+ $('#strip').innerHTML=Q.map(q=>`<button class="ch" data-k="${q.k}" title="Cambiar en Ajustes"><span class="led ac"></span>${esc(LBL[q.k][P[q.k]])}<small>${esc(q.l.split(' ')[0])}</small></button>`).join('');
+ $('#who').innerHTML=`<b>${esc(P.nombre||'')}</b>${esc(P.email||'')}`;
+}
+function rows(){
+ const q=$('#pq').value.trim().toLowerCase(),only=$('#onlyOk').checked;
+ return PR.filter(p=>(cat==='Todos'||p.cat===cat)&&(!q||(p.t+' '+p.what).toLowerCase().includes(q))&&(!only||p.avail().s!=='off'));
+}
+function renderPrompts(){
+ const cats=['Todos',...new Set(PR.map(p=>p.cat))];
+ $('#cats').innerHTML=cats.map(c=>`<button class="pill" aria-pressed="${c===cat}" data-c="${esc(c)}">${esc(c)}</button>`).join('');
+ const r=rows();
+ $('#nP').textContent=PR.length;
+ $('#pLead').textContent=`Adaptados a ${LBL.os[P.os]}, ${LBL.ia[P.ia]}, ${LBL.plan[P.plan].toLowerCase()} y ${DAW()}. Cada uno te dice qué hace, qué necesitas y si funciona con tu setup.`;
+ if(!r.find(p=>p.id===sel))sel=r[0]?.id||null;
+ $('#plist').innerHTML=r.length?r.map(p=>{const a=p.avail();return `<button class="pi${a.s==='off'?' dim':''}" role="listitem" data-id="${p.id}" aria-current="${p.id===sel}"><span class="led ${LEDCLS[a.s]}"></span><span class="t">${esc(p.t)}</span><span class="m">${esc(p.cat)} · ${esc(FREE[p.free][1])}</span></button>`}).join(''):'<p class="empty">No hay prompts con ese filtro</p>';
+ renderDetail();
+ $('#soon').innerHTML=SOON.map(s=>`<span><span class="led"></span>${esc(s)}</span>`).join('');
+}
+function renderDetail(){
+ const p=PR.find(x=>x.id===sel),d=$('#detail');
+ if(!p){d.innerHTML='<p class="empty">Elige un prompt de la lista</p>';return}
+ const a=p.avail(),f=FREE[p.free];
+ const st=a.s==='ok'?'Funciona con tu setup':a.m;
+ const txt=p.txt();
+ const hl=esc(txt).replace(/\((pega aquí[^)]*|adjunta el PDF[^)]*|escribe el nombre|sin completar|elige un nombre|descríbelo)\)/g,'<mark>($1)</mark>');
+ d.innerHTML=`<div class="kicker">${esc(p.cat)}</div><h2>${esc(p.t)}</h2><p style="color:var(--tx2);margin:0">${esc(p.what)}</p>
+ <div class="status"><span class="led ${LEDCLS[a.s]}"></span><span>${esc(st)}</span></div>
+ <div class="meta">
+  <div><h3>Lo que vas a conseguir</h3><ul>${p.gets.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>
+  <div><h3>Lo que necesitas antes</h3><ul>${p.needs().map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>
+  <div><h3>Accesos que te va a pedir</h3><ul>${p.access().map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>
+  <div><h3>Plan gratis</h3><span class="plan"><span class="led ${f[0]}"></span>${esc(f[1])}</span><p style="font-size:13px;color:var(--tx3);margin:6px 0 0">${esc(p.freeNote)}</p></div>
+ </div>
+ ${p.uses?`<p class="used">Este prompt usa tu ${p.uses==='ficha'?'ficha de productor':'ficha de idea de plugin'}. <a href="#fichas" data-go="fichas">${(p.uses==='ficha'?F.pico!==undefined:F.pNombre)?'Editarla':'Llénala primero'}</a></p>`:''}
+ <div class="code"><div class="hd"><span class="mono">prompt · ${esc(LBL.ia[P.ia])} · ${esc(LBL.os[P.os])}</span><button class="btn" id="copy"><svg class="i" viewBox="0 0 24 24"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>Copiar</button></div><pre id="ptxt">${hl}</pre></div>
+ <div class="how">Cómo usarlo<ol><li>Copia el prompt${/\((pega aquí|adjunta el PDF|escribe el nombre)/.test(txt)?' y completa lo marcado en naranja':''}</li><li>Pégalo en una conversación nueva de ${esc(P.ia==='claude'?(p.cat==='MCPs'||p.cat==='Tu DAW'?'la app de escritorio de Claude':'Claude'):'ChatGPT')}</li><li>Responde sus preguntas antes de que empiece</li></ol></div>`;
+ $('#copy').onclick=()=>copy(txt);
+}
+async function copy(t){try{await navigator.clipboard.writeText(t);toast('Prompt copiado')}catch(e){const r=document.createRange();r.selectNodeContents($('#ptxt'));const s=getSelection();s.removeAllRanges();s.addRange(r);toast('Seleccionado: usa Copiar de tu teclado')}}
+function renderCL(){
+ const g=CL();let tot=0,done=0;
+ $('#clTitle').textContent='Checklist de instalación para '+(P.os==='mac'?'Mac':'Windows');
+ $('#cl').innerHTML=g.map(x=>`<h2 class="group">${esc(x.g)}</h2>`+x.items.map(i=>{const k=P.os+'_'+i.id;tot++;if(CK[k])done++;return `<div class="cli${CK[k]?' done':''}"><input type="checkbox" id="ck_${k}" data-k="${k}"${CK[k]?' checked':''}><label for="ck_${k}"><div class="t">${esc(i.t)}</div></label>${i.u?`<a class="btn" href="${i.u}" target="_blank" rel="noopener">Descargar</a>`:'<span></span>'}<div class="d">${i.d}</div></div>`}).join('')).join('');
+ $('#clCount').textContent=done+' de '+tot;$('#nC').textContent=done+'/'+tot;
+ $('#clFill').style.transform=`scaleX(${tot?done/tot:0})`;
+}
+const FF=[
+ {id:'prod',t:'Ficha de productor',p:'Tus valores de trabajo. La usan "Configura tu IA", "Organiza una sesión" y "Arma tu plantilla".',f:[
+  ['nombre','Nombre artístico','text'],['version','Versión de tu DAW','text','Por ejemplo 2025 o 12.1'],['dawOtro','Si usas otro DAW, ¿cuál?','text','Logic, Pro Tools, Reaper…'],
+  ['pico','Pico de gain staging por canal (dB)','sel',['-6','-3','-10','-12','-18']],['formato','Formato de entrega','sel',['WAV 24-bit','WAV 32-bit float','WAV 16-bit']],['sr','Frecuencia de muestreo (kHz)','sel',['48','44.1','96']],
+  ['plantilla','Tu plantilla','area','Grupos, cuántas pistas, colores y a qué bus va cada uno'],['nunca','Lo que nunca delegas','area','Por ejemplo: elegir sonidos, cuánto efecto lleva la voz'],
+  ['nivel','Tu nivel con la tecnología','sel',['Básico: explícame todo en simple','Intermedio: sé lo básico','Avanzado: ve al grano']]]},
+ {id:'idea',t:'Ficha de idea de plugin',p:'Tu idea antes de construirla. La usa "Crea tu propio plugin".',f:[
+  ['pNombre','Nombre del plugin','text'],['pQue','Qué hace y qué problema te resuelve','area','Por ejemplo: aplicar un stutter a una frase seleccionada sin automatizar a mano'],
+  ['pCtrl','Controles','area','Perillas y botones que necesita, por ejemplo Mix, Largo, Completo o Solo efecto'],['pPre','Presets','text','Por ejemplo: Riser corto, Riser largo, Throw'],['pLook','Estética y colores','text','Por ejemplo: negro con naranja, ventana angosta']]}
+];
+function renderFichas(){
+ $('#fichas').innerHTML=FF.map(fc=>`<div class="ficha"><h2>${esc(fc.t)}</h2><p>${esc(fc.p)}</p>${fc.f.map(([k,l,t,x])=>{
+  if(k==='dawOtro'&&P.daw!=='otro')return '';const v=F[k]??(k==='nombre'?P.nombre:'');
+  if(t==='sel')return `<label class="fld"><span>${esc(l)}</span><select data-f="${k}">${x.map(o=>`<option${o===(F[k]??x[0])?' selected':''}>${esc(o)}</option>`).join('')}</select></label>`;
+  if(t==='area')return `<label class="fld"><span>${esc(l)}</span><textarea data-f="${k}" placeholder="${esc(x||'')}">${esc(v)}</textarea></label>`;
+  return `<label class="fld"><span>${esc(l)}</span><input data-f="${k}" value="${esc(v)}" placeholder="${esc(x||'')}"></label>`}).join('')}
+  <button class="btn" data-copyf="${fc.id}"><svg class="i" viewBox="0 0 24 24"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>Copiar ficha</button></div>`).join('');
+}
+function renderGL(){
+ const q=$('#gq').value.trim().toLowerCase();
+ const cs=['Todas',...new Set(GL.map(g=>g[0]))];
+ $('#gcats').innerHTML=cs.map(c=>`<button class="pill" aria-pressed="${c===gcat}" data-g="${esc(c)}">${esc(c)}</button>`).join('');
+ const r=GL.filter(g=>(gcat==='Todas'||g[0]===gcat)&&(!q||(g[1]+' '+g[2]).toLowerCase().includes(q))).sort((a,b)=>a[1].localeCompare(b[1],'es'));
+ $('#gl').innerHTML=r.length?r.map(g=>`<div class="gi"><dt>${esc(g[1])}<small>${esc(g[0])}</small></dt><dd>${esc(g[2])}</dd></div>`).join(''):'<p class="empty">No hay términos con esa búsqueda</p>';
+ $('#nG').textContent=GL.length;
+}
+function renderSK(){
+ $('#nS').textContent=SK.length;
+ $('#sk').innerHTML=SK.map(k=>`<article class="skc"><div class="kicker">${esc(k.cat)}</div><h2>${esc(k.t)}</h2><p>${esc(k.what)}</p>
+ <div class="meta"><div><h3>Lo que necesitas</h3><ul>${k.needs.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div><div><h3>Pídele cosas como</h3><ul>${k.use.map(x=>`<li>"${esc(x)}"</li>`).join('')}</ul></div></div>
+ <h3 style="font-size:12px;font-weight:500;color:var(--tx3);margin:0 0 6px">Cómo instalarla</h3>
+ <ol class="steps2"><li>Descarga el archivo .zip (no lo descomprimas)</li><li>En Claude ve a <b>Ajustes › Capacidades</b> y activa <b>Ejecución de código y creación de archivos</b></li><li>Ve a <b>Personalizar › Skills</b>, toca <b>+</b> y sube el .zip</li><li>Abre una conversación nueva y pídele lo que necesites: Claude usa la skill solo</li></ol>
+ <div class="acts2"><a class="btn pri" href="${k.file}" download>Descargar skill</a><a class="btn" href="https://claude.ai/customize/skills" target="_blank" rel="noopener">Abrir Skills en Claude</a></div></article>`).join('');
+}
+function show(v){
+ view=v;document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));
+ document.querySelectorAll('.nav[data-v]').forEach(b=>b.setAttribute('aria-current',b.dataset.v===v));
+ if(location.hash!=='#'+v)history.replaceState(null,'','#'+v);
+ window.scrollTo(0,0);
+}
+function renderAll(){strip();renderPrompts();renderCL();renderFichas();renderSK();renderGL()}
+
+/* ---------- onboarding / ajustes ---------- */
+let step=1,draft={};
+function openOnb(edit){
+ draft=Object.assign({os:'mac',ia:'claude',plan:'free',daw:'fl'},P||{});
+ $('#fName').value=draft.nombre||'';$('#fMail').value=draft.email||'';
+ $('#qs').innerHTML=Q.map(q=>`<fieldset class="q"><legend>${esc(q.l)}</legend><div class="opts">${q.o.map(([v,l])=>`<label class="opt"><input type="radio" name="${q.k}" value="${v}"${draft[q.k]===v?' checked':''}><span>${esc(l)}</span></label>`).join('')}</div>${q.h?`<p class="hint">${esc(q.h)}</p>`:''}</fieldset>`).join('');
+ $('#onbCancel').hidden=!edit;
+ goStep(edit?2:1);$('#onb').classList.add('on');
+ setTimeout(()=>(edit?$('#qs input:checked'):$('#fName')).focus(),50);
+}
+function goStep(n){step=n;$('#st1').hidden=n!==1;$('#st2').hidden=n!==2;$('#onbBack').hidden=n!==2;$('#onbNext').textContent=n===1?'Siguiente':'Guardar';
+ document.querySelectorAll('#onbSteps i').forEach((i,k)=>i.classList.toggle('on',k<n));$('#onbErr').textContent=''}
+$('#onbF').addEventListener('submit',e=>{
+ e.preventDefault();
+ if(step===1){
+  const n=$('#fName').value.trim(),m=$('#fMail').value.trim();
+  if(!n||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(m)){$('#onbErr').textContent='Escribe tu nombre y un correo válido';return}
+  draft.nombre=n;draft.email=m;goStep(2);return}
+ Q.forEach(q=>{const c=document.querySelector(`input[name=${q.k}]:checked`);if(c)draft[q.k]=c.value});
+ const first=!P;P=Object.assign({},draft,{actualizado:new Date().toLocaleString('es')});if(first)P.registro=P.actualizado;
+ store.set('perfil',P);$('#onb').classList.remove('on');renderAll();toast(first?'Listo, todo está adaptado a tu setup':'Perfil actualizado');save().then(ok=>{if(!ok)lock()});
+});
+$('#onbBack').onclick=()=>goStep(1);
+$('#onbCancel').onclick=()=>$('#onb').classList.remove('on');
+$('#openSet').onclick=()=>openOnb(true);
+$('#strip').onclick=e=>{if(e.target.closest('.ch'))openOnb(true)};
+
+/* ---------- eventos ---------- */
+$('#side').addEventListener('click',e=>{const b=e.target.closest('.nav[data-v]');if(b)show(b.dataset.v)});
+$('#cats').onclick=e=>{const b=e.target.closest('[data-c]');if(b){cat=b.dataset.c;renderPrompts()}};
+$('#pq').oninput=renderPrompts;$('#onlyOk').onchange=renderPrompts;
+$('#plist').onclick=e=>{const b=e.target.closest('.pi');if(b){sel=b.dataset.id;document.querySelectorAll('.pi').forEach(x=>x.setAttribute('aria-current',x===b));renderDetail();if(innerWidth<1000)$('#detail').scrollIntoView({behavior:'smooth',block:'start'})}};
+$('#detail').addEventListener('click',e=>{const a=e.target.closest('[data-go]');if(a){e.preventDefault();show(a.dataset.go)}});
+$('#cl').onchange=e=>{const k=e.target.dataset.k;if(!k)return;if(e.target.checked)CK[k]=1;else delete CK[k];store.set('check',CK);renderCL()};
+$('#fichas').addEventListener('input',e=>{const k=e.target.dataset.f;if(!k)return;F[k]=e.target.value;store.set('fichas',F);});
+$('#fichas').addEventListener('change',()=>renderPrompts());
+$('#fichas').addEventListener('click',e=>{const b=e.target.closest('[data-copyf]');if(!b)return;const t=b.dataset.copyf==='prod'?ficha():idea();navigator.clipboard.writeText(t).then(()=>toast('Ficha copiada'),()=>toast('No se pudo copiar'))});
+$('#gq').oninput=renderGL;$('#gcats').onclick=e=>{const b=e.target.closest('[data-g]');if(b){gcat=b.dataset.g;renderGL()}};
+addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(['prompts','checklist','fichas','skills','glosario'].includes(h)&&h!==view)show(h)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&P)$('#onb').classList.remove('on')});
+
+const SB='https://zmdvwnzmtamplujzeskt.supabase.co',SBK='sb_publishable_SxM7be-J3iRoBLusd5XFlg_UqicWXlW';
+async function save(){
+ if(!P||!P.email)return true;
+ const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),8000);
+ try{
+  const r=await fetch(SB+'/rest/v1/rpc/libreria_registrar',{method:'POST',signal:ctl.signal,headers:{'Content-Type':'application/json',apikey:SBK,Authorization:'Bearer '+SBK},body:JSON.stringify({p_nombre:P.nombre,p_email:P.email,p_os:P.os,p_ia:P.ia,p_plan:P.plan,p_daw:P.daw})});
+  if(!r.ok)throw new Error(r.status);
+  const ok=await r.json();store.set('ok',ok);return ok!==false;
+ }catch(e){return store.get('ok',true)!==false}finally{clearTimeout(tm)}
+}
+function lock(){
+ document.body.innerHTML='<div style="min-height:100vh;display:grid;place-items:center;padding:24px"><div class="card" style="text-align:left"><div class="logo" style="margin-bottom:20px">BACK<b>STAGE</b><span>Librería IA</span></div><h2>Tu acceso está pausado</h2><p class="sub" style="margin:0">La Librería IA es para miembros activos de BACKSTAGE. Si ya renovaste o crees que es un error, escríbele a Franco por Skool y te lo reactiva.</p></div></div>';
+}
+/* ---------- arranque ---------- */
+const h=location.hash.slice(1);
+if(P){if(store.get('ok',true)===false){lock();save().then(ok=>{if(ok)location.reload()})}else{renderAll();save().then(ok=>{if(!ok)lock()});show(['prompts','checklist','fichas','skills','glosario'].includes(h)?h:'prompts')}}
+else{P={os:'mac',ia:'claude',plan:'free',daw:'fl'};renderAll();show('prompts');P=null;openOnb(false)}
+}
+</script>
+</body>
+</html>
